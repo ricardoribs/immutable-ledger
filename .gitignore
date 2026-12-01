@@ -30,8 +30,8 @@ test.db
 
 celerybeat-schedule
 
-certs/letsencrypt/
-certs/webroot/
+infrastructure/certs/letsencrypt/
+infrastructure/certs/webroot/
 *.pem
 *.key
 
@@ -46,4 +46,4 @@ tmp_*
 Thumbs.db
 .idea/
 .vscode/
-k8s/secrets.yaml
+infrastructure/k8s/secrets.yaml

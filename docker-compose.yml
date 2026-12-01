@@ -4,9 +4,9 @@ services:
     image: nginx:alpine
     container_name: ledger_gateway
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./certs/letsencrypt:/etc/nginx/certs:ro
-      - ./certs/webroot:/var/www/certbot:ro
+      - ./infrastructure/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infrastructure/certs/letsencrypt:/etc/nginx/certs:ro
+      - ./infrastructure/certs/webroot:/var/www/certbot:ro
     depends_on:
       - ledger_api
       - cert_seed
@@ -16,14 +16,14 @@ services:
 
   # BACKEND (API)
   ledger_api:
-    build: .
+    build: ./backend
     container_name: ledger_api
     command: uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
     restart: always
     ports:
       - "8000:8000"
     volumes:
-      - .:/app
+      - ./backend:/app
       - models_data:/app/models
       - logs_data:/app/logs
     environment:
@@ -72,7 +72,7 @@ services:
       postgres -c wal_level=replica -c max_wal_senders=5 -c hot_standby=on -c hba_file=/etc/postgresql/pg_hba.conf
     volumes:
       - postgres_data_v7:/var/lib/postgresql/data
-      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./infrastructure/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
     networks:
       - ledger_net
     ports:
@@ -141,7 +141,7 @@ services:
 
   # WORKER (CELERY)
   ledger_worker:
-    build: .
+    build: ./backend
     container_name: ledger_worker
     command: celery -A src.infra.celery_app.celery_app worker -l info
     environment:
@@ -168,7 +168,7 @@ services:
       - logs_data:/app/logs
 
   ledger_beat:
-    build: .
+    build: ./backend
     container_name: ledger_beat
     command: celery -A src.infra.celery_app.celery_app beat -l info
     environment:
@@ -255,7 +255,7 @@ services:
        mkdir -p /etc/letsencrypt/live/ledger.local &&
        openssl req -x509 -nodes -newkey rsa:2048 -keyout /etc/letsencrypt/live/ledger.local/privkey.pem -out /etc/letsencrypt/live/ledger.local/fullchain.pem -days 7 -subj /CN=ledger.local"
     volumes:
-      - ./certs/letsencrypt:/etc/letsencrypt
+      - ./infrastructure/certs/letsencrypt:/etc/letsencrypt
     networks:
       - ledger_net
     restart: "no"
@@ -268,8 +268,8 @@ services:
       - pebble_challtestsrv
       - nginx
     volumes:
-      - ./certs/letsencrypt:/etc/letsencrypt
-      - ./certs/webroot:/var/www/certbot
+      - ./infrastructure/certs/letsencrypt:/etc/letsencrypt
+      - ./infrastructure/certs/webroot:/var/www/certbot
     command: >
       certonly --non-interactive --agree-tos
       --email dev@ledger.local
@@ -288,8 +288,8 @@ services:
     image: prom/prometheus
     container_name: ledger_prometheus
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
-      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./infrastructure/prometheus/alerts.yml:/etc/prometheus/alerts.yml
     ports:
       - "9090:9090"
     networks:
@@ -304,8 +304,8 @@ services:
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD}
     volumes:
-      - ./grafana/provisioning:/etc/grafana/provisioning
-      - ./grafana/dashboards:/var/lib/grafana/dashboards
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning
+      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards
     depends_on:
       - prometheus
     networks:
@@ -315,14 +315,14 @@ services:
     image: prom/alertmanager
     container_name: ledger_alertmanager
     volumes:
-      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
+      - ./infrastructure/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
     ports:
       - "9093:9093"
     networks:
       - ledger_net
 
   alert_router:
-    build: .
+    build: ./backend
     container_name: ledger_alert_router
     command: uvicorn src.infra.alert_router:app --host 0.0.0.0 --port 5001
     ports:
@@ -340,7 +340,7 @@ services:
       - ledger_net
 
   sms_gateway:
-    build: .
+    build: ./backend
     container_name: ledger_sms_gateway
     command: uvicorn src.infra.sms_gateway:app --host 0.0.0.0 --port 6001
     ports:
@@ -349,7 +349,7 @@ services:
       - ledger_net
 
   whatsapp_gateway:
-    build: .
+    build: ./backend
     container_name: ledger_whatsapp_gateway
     command: uvicorn src.infra.whatsapp_gateway:app --host 0.0.0.0 --port 6002
     ports:
@@ -358,7 +358,7 @@ services:
       - ledger_net
 
   push_gateway:
-    build: .
+    build: ./backend
     container_name: ledger_push_gateway
     command: uvicorn src.infra.push_gateway:app --host 0.0.0.0 --port 6003
     ports:
@@ -367,7 +367,7 @@ services:
       - ledger_net
 
   slack_mock:
-    build: .
+    build: ./backend
     container_name: ledger_slack_mock
     command: uvicorn src.infra.slack_mock:app --host 0.0.0.0 --port 6004
     ports:
@@ -376,7 +376,7 @@ services:
       - ledger_net
 
   pagerduty_mock:
-    build: .
+    build: ./backend
     container_name: ledger_pagerduty_mock
     command: uvicorn src.infra.pagerduty_mock:app --host 0.0.0.0 --port 6005
     ports:
@@ -401,7 +401,7 @@ services:
       - discovery.type=single-node
       - xpack.security.enabled=false
     volumes:
-      - ./observability/elk/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml
+      - ./infrastructure/observability/elk/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml
     ports:
       - "9200:9200"
     networks:
@@ -411,7 +411,7 @@ services:
     image: docker.elastic.co/logstash/logstash:8.14.1
     container_name: ledger_logstash
     volumes:
-      - ./observability/elk/logstash.conf:/usr/share/logstash/pipeline/logstash.conf
+      - ./infrastructure/observability/elk/logstash.conf:/usr/share/logstash/pipeline/logstash.conf
     ports:
       - "5044:5044"
     depends_on:
@@ -423,7 +423,7 @@ services:
     image: docker.elastic.co/kibana/kibana:8.14.1
     container_name: ledger_kibana
     volumes:
-      - ./observability/elk/kibana.yml:/usr/share/kibana/config/kibana.yml
+      - ./infrastructure/observability/elk/kibana.yml:/usr/share/kibana/config/kibana.yml
     ports:
       - "5601:5601"
     depends_on:
@@ -437,7 +437,7 @@ services:
     user: root
     command: ["-e", "--strict.perms=false"]
     volumes:
-      - ./observability/elk/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./infrastructure/observability/elk/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
       - logs_data:/var/log/ledger
     depends_on:
       - logstash
@@ -494,6 +494,7 @@ services:
       - AIRFLOW__CORE__EXECUTOR=LocalExecutor
       - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=${AIRFLOW__DATABASE__SQL_ALCHEMY_CONN}
       - AIRFLOW_CONN_WAREHOUSE_DB=${AIRFLOW_CONN_WAREHOUSE_DB}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
     ports:
       - "8080:8080"
     volumes:
@@ -515,6 +516,7 @@ services:
       - AIRFLOW__CORE__EXECUTOR=LocalExecutor
       - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=${AIRFLOW__DATABASE__SQL_ALCHEMY_CONN}
       - AIRFLOW_CONN_WAREHOUSE_DB=${AIRFLOW_CONN_WAREHOUSE_DB}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
     volumes:
       - ./analytics/airflow/dags:/opt/airflow/dags
     command: >
@@ -537,6 +539,13 @@ services:
   dbt:
     image: ghcr.io/dbt-labs/dbt-postgres:1.8.2
     container_name: ledger_dbt
+    environment:
+      - DBT_HOST=warehouse_db
+      - DBT_PORT=5432
+      - DBT_USER=${POSTGRES_USER}
+      - DBT_PASSWORD=${POSTGRES_PASSWORD}
+      - DBT_DBNAME=${WAREHOUSE_POSTGRES_DB}
+      - DBT_SCHEMA=public
     volumes:
       - ./analytics/dbt:/usr/app
     working_dir: /usr/app
@@ -631,7 +640,7 @@ services:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
     volumes:
-      - ./scripts:/scripts
+      - ./backend/scripts:/scripts
     depends_on:
       - ledger_db
       - minio
@@ -640,7 +649,7 @@ services:
       - ledger_net
 
   audit_archive:
-    build: .
+    build: ./backend
     container_name: ledger_audit_archive
     command: python scripts/archive_audit.py
     environment:
@@ -656,7 +665,7 @@ services:
       - ledger_net
 
   audit_archive_scheduler:
-    build: .
+    build: ./backend
     container_name: ledger_audit_archive_scheduler
     command: /bin/sh -c "while true; do python scripts/archive_audit.py; sleep 2592000; done"
     environment:

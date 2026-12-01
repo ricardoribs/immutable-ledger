@@ -8,16 +8,17 @@ export default {
     extend: {
       colors: {
         brand: {
-          dark: '#1b3f2a',
-          primary: '#2f6b45',
-          accent: '#8bdc63',
-          light: '#f6f4ef',
+          dark: '#000000',
+          primary: '#000000',
+          accent: '#00f0a0',
+          light: '#ecffe0',
           danger: '#ef4444',
-          ink: '#0e1511',
+          ink: '#000000',
         }
       },
       fontFamily: {
-        sans: ['Manrope', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'Helvetica', 'Arial', 'sans-serif'],
+        display: ['Titillium Web', 'Arial Narrow', 'system-ui', 'sans-serif'],
       }
     },
   },

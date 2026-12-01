@@ -1,59 +1,22 @@
-﻿# LuisBank Data Engineering
+﻿# Analytics
 
-Objetivo
-- Gerar uma carteira fake de clientes e transações
-- Extrair dados do core bancário para o warehouse
-- Modelar dados com dbt (staging + marts)
-- Documentar KPI, qualidade e segmentação
+O fluxo de dados integra o ledger PostgreSQL, Airflow, dbt e Metabase.
 
-Fluxo
-1) Geração de dados fake (scripts/generate_fake_wallet.py)
-2) ETL diário via Airflow (analytics/airflow/dags/etl_ledger.py)
-3) Modelagem dbt (analytics/dbt/models)
-4) Consultas e dashboards (Metabase/Grafana)
-5) EDA com notebook (analytics/notebooks/eda.ipynb)
-6) Snapshots (dbt snapshots)
-7) CDC (docs/data/CDC.md)
+## Fluxo
 
-Gerar carteira fake
-- Exemplo:
-  python scripts/generate_fake_wallet.py --users 500 --days 180 --max-daily-txs 4 --export-dir analytics/exports --seed 42
+1. Gere dados de demonstração com `python -m scripts.generate_fake_wallet` a partir de `backend/`.
+2. A DAG `ledger_etl`, em `airflow/dags/etl_ledger.py`, carrega dados do core para o warehouse e registra verificações de qualidade em `dw.dq_checks`.
+3. O dbt transforma as tabelas em staging e marts; snapshots ficam em `dbt/snapshots/`.
+4. O Metabase consulta os modelos do warehouse.
 
-Rodar ETL (Airflow)
-- DAG: ledger_etl
-- Carrega dados do core (ledger_db) para o warehouse (warehouse_db)
-- Cria tabelas em schema dw
-- Incremental: transações/postings/kyc por watermark (dw.etl_state)
-- Particionamento real por mês (dw.transactions_p, dw.postings_p)
+O serviço `dbt` do Compose executa `dbt run`. Para snapshots, use `docker compose run --rm dbt dbt snapshot`.
 
-Rodar dbt
-- Exemplo (container dbt do docker-compose):
-  docker compose run --rm dbt
+## CDC opcional
 
-Snapshots
-- Exemplo:
-  docker compose run --rm dbt dbt snapshot
+A partir de `backend/`, execute `python -m scripts.cdc_wal_consumer`. Para aplicar eventos ao warehouse, configure `CDC_APPLY=true` e `CDC_WAREHOUSE_DSN`. O plugin de saída pode ser definido com `CDC_OUTPUT_PLUGIN` (padrão: `pgoutput`).
 
-CDC
-- Exemplo:
-  python scripts/cdc_wal_consumer.py
-- Para gravar no DW:
-  CDC_APPLY=true CDC_WAREHOUSE_DSN="host=warehouse_db dbname=warehouse user=postgres password=postgres"
-- Para aplicar eventos com wal2json:
-  CDC_OUTPUT_PLUGIN=wal2json
+## Referências de dados
 
-Outputs esperados
-- Tabelas DW: dw.users, dw.accounts, dw.transactions_p, dw.postings_p, dw.kyc_profiles, dw.cdc_events
-- Dimensões: dim_customer, dim_account
-- Fatos: fact_transactions, fact_postings, fact_daily_kpis
-- Segmentos: customer_segments
-- Snapshots: dw.account_balance_snapshot
-
-Qualidade de dados
-- dw.dq_checks armazena resultados de checks básicos
-- Verificar postings_balance, orphan_postings, accounts_without_users
-
-Dashboards
-- docs/data/DASHBOARDS.md
-- docs/data/metabase_dashboard.json
-- scripts/metabase_import.py
+- [Dicionário de dados](../docs/data/DATA_DICTIONARY.md)
+- [Consultas de exemplo](../docs/data/EXAMPLES.sql)
+- [Dashboard Metabase](../docs/data/metabase_dashboard.json)

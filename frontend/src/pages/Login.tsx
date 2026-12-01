@@ -1,67 +1,37 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import api from '../services/api';
 import { useAuthStore } from '../store/authStore';
-import { ShieldCheck, Lock, ArrowRight, AlertTriangle, BadgeCheck } from 'lucide-react';
+import { ShieldCheck, Lock, ArrowRight, AlertTriangle, BadgeCheck, CreditCard, Landmark } from 'lucide-react';
 
 export default function Login() {
   const [step, setStep] = useState<'CREDENTIALS' | 'MFA'>('CREDENTIALS');
   const [tempCreds, setTempCreds] = useState({ username: '', password: '' });
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [registerMsg, setRegisterMsg] = useState('');
 
   const { register, handleSubmit, reset } = useForm();
   const setLogin = useAuthStore((s) => s.setLogin);
   const setUser = useAuthStore((s) => s.setUser);
 
-  const onRegister = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setRegisterMsg('');
-    setLoading(true);
-    const form = new FormData(e.currentTarget);
-    const payload = {
-      name: String(form.get('name')),
-      cpf: String(form.get('cpf')),
-      email: String(form.get('email')),
-      password: String(form.get('password')),
-      account_type: String(form.get('account_type') || 'CHECKING'),
-    };
-    try {
-      await api.post('/ledger/accounts', payload);
-      setRegisterMsg('Conta criada. Agora faça login.');
-      e.currentTarget.reset();
-    } catch (error: any) {
-      const detail = error.response?.data?.detail || 'Erro ao criar conta.';
-      setRegisterMsg(String(detail));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const onSubmit = async (data: any) => {
     setLoading(true);
     setErrorMsg('');
-
     try {
       const formData = new FormData();
       formData.append('username', step === 'CREDENTIALS' ? data.username : tempCreds.username);
       formData.append('password', step === 'CREDENTIALS' ? data.password : tempCreds.password);
-
       const params = step === 'MFA' ? { otp: data.otp } : {};
-
       const res = await api.post('/ledger/auth/login', formData, { params });
       setLogin(res.data.access_token, res.data.refresh_token);
-
       const me = await api.get('/ledger/accounts/me');
       setUser(me.data);
-
       window.location.href = '/app/dashboard';
     } catch (error: any) {
       if (error.response) {
         const status = error.response.status;
         const detail = error.response.data?.detail || '';
-
         if (status === 401 && (detail.includes('MFA_REQUIRED') || detail.includes('MFA'))) {
           setTempCreds({ username: data.username, password: data.password });
           setStep('MFA');
@@ -84,172 +54,81 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen lb-hero-bg lb-diagonal text-white">
-      <div className="relative z-10">
-        <header className="bg-white/10 border-b border-white/10">
-          <div className="max-w-6xl mx-auto px-6 py-3 flex flex-wrap items-center gap-4 justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center font-bold">LB</div>
-              <div className="font-semibold">LuisBank</div>
-            </div>
-            <div className="flex items-center gap-3 text-xs">
-              <div className="hidden md:flex items-center gap-2 bg-white/10 px-3 py-1 rounded-full">
-                <span>Agência</span>
-                <input className="w-16 bg-transparent focus:outline-none" placeholder="0001" />
-                <span>Conta</span>
-                <input className="w-24 bg-transparent focus:outline-none" placeholder="000000-0" />
-              </div>
-              <button className="px-3 py-1 rounded-full bg-white text-brand-dark font-semibold">Acessar</button>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" className="accent-brand-accent" />
-                Lembrar-me
-              </label>
-            </div>
+    <div className="lb-auth-page min-h-screen">
+      <header className="lb-auth-header">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 md:px-8">
+          <Link to="/" className="shrink-0" aria-label="LuisBank, início">
+            <img src="/luisbank-logo.svg" alt="LuisBank" className="h-11 w-[140px] object-contain object-left" />
+          </Link>
+          <Link to="/" className="text-sm font-semibold text-gray-700 hover:text-black">Voltar ao início</Link>
+        </div>
+      </header>
+
+      <main className="mx-auto grid max-w-[1040px] grid-cols-1 items-start gap-8 px-5 py-10 md:px-8 md:py-14 lg:grid-cols-[0.75fr_1fr] lg:items-center lg:gap-8 lg:py-6">
+        <section className="space-y-8">
+          <div className="space-y-4">
+            <div className="lb-auth-badge inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm"><BadgeCheck size={16} />Acesso seguro LuisBank</div>
+            <h1 className="max-w-xl text-4xl leading-tight md:text-5xl">Tudo da sua conta, em um só lugar.</h1>
+            <p className="max-w-xl text-base leading-7 text-gray-700">Acesse saldos, pagamentos, Pix, investimentos e outras ferramentas da sua conta em um só painel.</p>
           </div>
-        </header>
 
-        <main className="max-w-6xl mx-auto px-6 py-12 grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr] gap-10">
-          <section className="space-y-8">
-            <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-sm">
-                <BadgeCheck size={16} />
-                Banco real, experiência digital
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[
+              { title: 'Conta digital', text: 'Consulte seus dados e movimentações.', Icon: Landmark },
+              { title: 'Pagamentos', text: 'Acesse Pix e pagamentos da conta.', Icon: BadgeCheck },
+              { title: 'Cartões', text: 'Consulte cartões e informações.', Icon: CreditCard },
+            ].map(({ title, text, Icon }) => (
+              <div key={title} className="lb-auth-feature rounded-2xl p-4">
+                <span className="lb-product-icon"><Icon size={19} /></span>
+                <div className="mt-3 text-sm font-semibold">{title}</div>
+                <div className="mt-1 text-xs leading-5 text-gray-600">{text}</div>
               </div>
-              <h1 className="text-4xl md:text-5xl font-semibold leading-tight">
-                Banco pela internet LuisBank
-              </h1>
-              <p className="text-white/80 max-w-xl">
-                Operações bancárias completas com governança e segurança. Acesse saldos, pagamentos, Pix, investimentos e tudo em um só painel.
-              </p>
-            </div>
+            ))}
+          </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {[
-                { title: 'Conta digital', text: 'Controle total do seu dinheiro.' },
-                { title: 'Pix instantâneo', text: 'Transferências 24/7.' },
-                { title: 'Cartões inteligentes', text: 'Limites e segurança.' },
-              ].map((item) => (
-                <div key={item.title} className="lb-glass rounded-2xl p-4 text-brand-ink">
-                  <div className="text-sm font-semibold text-brand-dark">{item.title}</div>
-                  <div className="text-xs text-slate-600 mt-2">{item.text}</div>
-                </div>
-              ))}
-            </div>
-          </section>
+          <div className="flex items-start gap-3 text-sm text-gray-600"><ShieldCheck className="mt-0.5 shrink-0 text-emerald-800" size={19} /><p>Ative a autenticação em duas etapas para acrescentar uma camada de proteção ao acesso.</p></div>
+        </section>
 
-          <section className="space-y-6">
-            <div className="lb-surface rounded-3xl p-8 text-slate-900">
-              <div className="flex items-center gap-2 text-sm text-brand-dark mb-6">
-                <Lock size={16} />
-                Conexão segura
-              </div>
+        <section className="w-full max-w-lg justify-self-center lg:justify-self-start">
+          <div className="lb-auth-card p-6 sm:p-8">
+            <div className="mb-6 flex items-center gap-2 text-sm font-semibold"><Lock size={16} />Conexão segura</div>
 
-              {errorMsg && (
-                <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg flex items-center gap-2">
-                  <AlertTriangle size={16} />
-                  {errorMsg}
+            {errorMsg && <div role="alert" className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"><AlertTriangle size={16} />{errorMsg}</div>}
+
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+              {step === 'CREDENTIALS' && (
+                <div className="space-y-4">
+                  <div>
+                    <label htmlFor="username" className="mb-1 block text-sm font-medium text-gray-700">Email ou CPF</label>
+                    <input id="username" {...register('username')} required autoComplete="username" placeholder="seu@email.com" className="w-full p-3" />
+                  </div>
+                  <div>
+                    <label htmlFor="password" className="mb-1 block text-sm font-medium text-gray-700">Senha</label>
+                    <input id="password" type="password" {...register('password')} required autoComplete="current-password" placeholder="Sua senha" className="w-full p-3" />
+                  </div>
                 </div>
               )}
 
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-                {step === 'CREDENTIALS' && (
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-slate-600 mb-1">Email ou CPF</label>
-                      <input
-                        {...register('username')}
-                        required
-                        placeholder="seu@email.com"
-                        className="w-full p-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-primary outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-slate-600 mb-1">Senha</label>
-                      <input
-                        type="password"
-                        {...register('password')}
-                        required
-                        placeholder="Sua senha"
-                        className="w-full p-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-primary outline-none"
-                      />
-                    </div>
+              {step === 'MFA' && (
+                <div className="space-y-4">
+                  <div className="flex gap-3 rounded-xl bg-emerald-50 p-4"><ShieldCheck className="shrink-0 text-emerald-700" size={22} /><p className="text-sm leading-snug text-emerald-900">Conta protegida. Digite o código do Google Authenticator ou seu código de backup.</p></div>
+                  <div>
+                    <label htmlFor="otp" className="mb-1 block text-sm font-medium text-gray-700">Código de segurança</label>
+                    <input id="otp" {...register('otp')} autoFocus placeholder="000000" maxLength={6} inputMode="numeric" className="w-full p-3 text-center font-mono text-2xl uppercase tracking-[0.4em]" />
                   </div>
-                )}
-
-                {step === 'MFA' && (
-                  <div className="space-y-4">
-                    <div className="bg-emerald-50 p-4 rounded-lg flex gap-3">
-                      <ShieldCheck className="text-emerald-700 shrink-0" size={22} />
-                      <p className="text-sm text-emerald-900 leading-snug">
-                        Conta protegida. Digite o código do Google Authenticator ou seu código de backup.
-                      </p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-slate-600 mb-1">Código de segurança</label>
-                      <input
-                        {...register('otp')}
-                        autoFocus
-                        placeholder="000000"
-                        maxLength={6}
-                        className="w-full p-3 text-center text-2xl font-mono tracking-[0.4em] border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-primary outline-none uppercase"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-brand-primary hover:bg-brand-dark text-white p-3 rounded-lg font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-70"
-                >
-                  {loading ? 'Processando...' : (step === 'CREDENTIALS' ? 'Entrar' : 'Validar acesso')}
-                  {!loading && <ArrowRight size={18} />}
-                </button>
-
-                {step === 'MFA' && (
-                  <button
-                    type="button"
-                    onClick={() => { setStep('CREDENTIALS'); setErrorMsg(''); }}
-                    className="w-full text-sm text-slate-500 hover:text-brand-primary mt-2"
-                  >
-                    Voltar para senha
-                  </button>
-                )}
-              </form>
-            </div>
-
-            <div className="bg-white/90 rounded-2xl p-6 text-slate-900">
-              <h2 className="text-lg font-semibold text-brand-dark">Abra sua conta</h2>
-              {registerMsg && (
-                <div className="mt-3 p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm rounded-lg">
-                  {registerMsg}
                 </div>
               )}
-              <form onSubmit={onRegister} className="mt-4 grid grid-cols-1 gap-3">
-                <input name="name" required placeholder="Nome completo" className="w-full p-3 border border-slate-200 rounded-lg" />
-                <input name="cpf" required placeholder="CPF" className="w-full p-3 border border-slate-200 rounded-lg" />
-                <input name="email" type="email" required placeholder="Email" className="w-full p-3 border border-slate-200 rounded-lg" />
-                <input name="password" type="password" required placeholder="Senha" className="w-full p-3 border border-slate-200 rounded-lg" />
-                <select name="account_type" className="w-full p-3 border border-slate-200 rounded-lg">
-                  <option value="CHECKING">Conta corrente</option>
-                  <option value="SAVINGS">Poupança</option>
-                  <option value="SALARY">Conta salário</option>
-                  <option value="DIGITAL">Conta digital</option>
-                  <option value="INVESTMENT">Conta investimento</option>
-                </select>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-brand-dark text-white p-3 rounded-lg font-semibold disabled:opacity-70"
-                >
-                  Criar conta
-                </button>
-              </form>
-            </div>
-          </section>
-        </main>
-      </div>
+
+              <button type="submit" disabled={loading} className="lb-button-primary w-full p-3 disabled:opacity-70">
+                {loading ? 'Processando...' : (step === 'CREDENTIALS' ? 'Entrar' : 'Validar acesso')}
+                {!loading && <ArrowRight size={18} />}
+              </button>
+              {step === 'MFA' && <button type="button" onClick={() => { setStep('CREDENTIALS'); setErrorMsg(''); }} className="w-full text-sm text-gray-600 hover:text-black">Voltar para senha</button>}
+            </form>
+          </div>
+
+        </section>
+      </main>
     </div>
   );
 }
-

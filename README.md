@@ -1,225 +1,182 @@
-﻿# LuisBank — Plataforma de Banco Digital e Ledger Imutável
+# LuisBank
+
+Plataforma de core banking com interface web React, API FastAPI, ledger transacional e serviços locais de dados e observabilidade.
+
+## Sumário
+
+- [Visão geral](#visão-geral)
+- [Funcionalidades](#funcionalidades)
+- [Arquitetura](#arquitetura)
+- [Estrutura do projeto](#estrutura-do-projeto)
+- [Requisitos](#requisitos)
+- [Início rápido](#início-rápido)
+- [Configuração](#configuração)
+- [API](#api)
+- [Dados e operações](#dados-e-operações)
+- [Validação e CI](#validação-e-ci)
+- [Documentação](#documentação)
+- [Capturas de tela](#capturas-de-tela)
 
 ## Visão geral
-O **LuisBank** é uma plataforma de banco digital com **ledger imutável**, serviços de core banking, camada regulatória e observabilidade completa. O projeto integra API, frontend institucional, serviços de segurança/compliance e infraestrutura de dados para operações financeiras de alta confiabilidade.
 
-## Interface (capturas da plataforma)
-![LuisBank — Login](docs/images/luisbank-login.png)
-![LuisBank — Portal institucional](docs/images/luisbank-institucional.png)
-![LuisBank — Dashboard operacional](docs/images/luisbank-dashboard.png)
+O LuisBank reúne fluxos de conta, pagamentos e serviços financeiros em uma interface web e uma API organizada por domínios. O ledger registra lançamentos e disponibiliza consultas de saldo, extrato e integridade.
 
-## Escopo funcional (visão completa)
-### Core Banking & Ledger
-- **Contas** (corrente, digital, poupança, investimento) com saldo, saldo bloqueado e limite de cheque especial.
-- **Ledger append-only** com trilha de auditoria e encadeamento por hash (sequência, `prev_hash`, `record_hash`).
-- **Integridade automática do ledger** com verificação periódica e alertas operacionais.
-- **Transações**: depósito, saque, transferência interna, PIX.
-- **Postings** contábeis (débito/crédito) com reconciliação baseada em soma de lançamentos.
-- **Extrato** e saldo em tempo real com cache de leitura.
+O repositório também inclui uma aplicação mobile Expo, infraestrutura Docker/Kubernetes, pipeline analítico com Airflow e dbt e ferramentas para métricas, logs e traces.
 
-### Pagamentos
-- **PIX** (chaves, transferências, validações e limites).
-- **Pagamentos** (boletos e operações internas de transferência).
-- **Cobrança** e fluxos de billing internos.
+## Funcionalidades
 
-### Cartões
-- **Cartões virtuais** com emissão, bloqueio/desbloqueio e controles (online, internacional, contactless).
-- **Transações de cartão** e **faturas**.
+| Área | Recursos |
+| --- | --- |
+| Contas e ledger | Contas, lançamentos, transferências, extratos e verificação de integridade |
+| Acesso e segurança | Autenticação, MFA TOTP, códigos de recuperação, dispositivos e auditoria |
+| Pagamentos | Pix, cobranças, pagamentos e operações agendadas |
+| Produtos | Cartões, empréstimos, investimentos, seguros e serviços para empresas |
+| Operações | Compliance, análise de fraude, notificações, atendimento e gestão de limites |
+| Dados e observabilidade | Airflow, dbt, Metabase, Prometheus, Grafana, Jaeger e ELK |
 
-### Investimentos & Crédito
-- Produtos de investimento (ex.: CDB, Tesouro, Fundos).
-- **Empréstimos** com cálculo de limite e simulação de operações.
+## Arquitetura
 
-### Segurança, Identidade & Autenticação
-- **Login com MFA** (TOTP) e backup codes.
-- **Step‑up authentication** para transações acima do threshold configurado.
-- Tokenização e criptografia de dados sensíveis (ex.: CPF).
-- Detecção de **novo dispositivo** e criação automática de alertas.
-
-### Compliance, Auditoria & Regulatório
-- **KYC** (perfil e verificação obrigatória para operações de alto valor).
-- **AML** (alertas para transações acima do limite).
-- **Auditoria** com logs e integridade de ledger.
-- Relatórios regulatórios (SCR, COAF) e trilha de conformidade.
-
-### Observabilidade & Operações
-- **Métricas Prometheus** e dashboards Grafana.
-- **Tracing** com Jaeger.
-- **Logs centralizados** (Elastic + Logstash + Kibana).
-- **Alertas** (Alertmanager) e roteamento para canais externos.
-- **SLOs operacionais** documentados em `docs/slo.md`.
-
-### Dados & Analytics
-- **Airflow** para pipelines.
-- **Metabase** para BI.
-- **dbt** para transformações no data warehouse.
-
-## Componentes de UI (Frontend)
-- Dashboard operacional (saldo, extrato, ações rápidas, compliance).
-- Pix, pagamentos, cartões, crédito, investimentos, seguros, PJ, Open Finance.
-- Compliance e segurança (LGPD, fraude, regulatório, observabilidade).
-
-## Arquitetura (alto nível)
-- **API Ledger** (FastAPI) + **PostgreSQL** + **Redis**.
-- **Ledger** com transações e postings e encadeamento hash.
-- **Infra de observabilidade** completa (Prometheus, Grafana, Jaeger, ELK).
-- **Mensageria/Jobs** com Celery + Redis.
-- **Vault** para segredos e chaves.
-
-## Principais endpoints (API)
-Base: `/ledger`
-- `POST /auth/login` — login + MFA
-- `GET /accounts/me` — dados da conta
-- `GET /accounts/{id}/balance` — saldo
-- `GET /accounts/{id}/statement` — extrato
-- `POST /transactions` — depósito/saque
-- `POST /transactions/transfer` — transferências
-- `POST /pix/transfer` — PIX
-- `GET /ledger/integrity` — validação de integridade
-
-## Infraestrutura local (Docker)
-Serviços principais no `docker-compose.yml`:
-- **ledger_api** (FastAPI)
-- **ledger_db** (PostgreSQL)
-- **ledger_redis** (Redis)
-- **ledger_vault** (Vault)
-- **nginx** (gateway)
-- Observabilidade: Prometheus, Grafana, Jaeger, ELK
-- Analytics: Airflow, Metabase, dbt
-- Storage: MinIO + backup
-
-### Como subir (ambiente local)
-```bash
-# na raiz do projeto
-docker compose up -d
+```mermaid
+flowchart LR
+    Browser[navegador] --> Web[React + Vite]
+    Web --> API[FastAPI]
+    API --> DB[(PostgreSQL)]
+    API --> Cache[(Redis)]
+    API --> Vault[Vault]
+    Cache --> Jobs[Celery]
+    API --> Metrics[Prometheus / Grafana]
+    API --> Traces[Jaeger]
+    API --> Logs[ELK]
+    Airflow --> DBT[dbt]
+    DBT --> Warehouse[(PostgreSQL analítico)]
+    Warehouse --> Metabase[Metabase]
 ```
 
-### Frontend
+## Estrutura do projeto
+
+| Caminho | Conteúdo |
+| --- | --- |
+| `backend/` | API, domínios, serviços, scripts e testes Python |
+| `frontend/` | Aplicação web React e Vite |
+| `mobile/` | Aplicação Expo |
+| `infrastructure/` | Compose, Kubernetes, bancos e observabilidade |
+| `analytics/` | DAGs do Airflow, projeto dbt e análises |
+| `e2e/` | Configuração e documentação dos fluxos Playwright |
+| `docs/` | SLOs, decisões técnicas e documentação dos dados |
+
+## Requisitos
+
+- Node.js e npm para a interface web.
+- Python 3.11 para executar a API localmente.
+- Docker e Docker Compose para iniciar a API com PostgreSQL, Redis e Vault.
+
+## Início rápido
+
+### Interface web
+
+Para iniciar a interface sem subir os serviços Docker:
+
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-## Credenciais de dev (seed)
-Quando `SEED_DEV=true`:
-- **Email**: `dev@luisbank.local`
-- **Senha**: `dev123`
-- **Conta**: `0001-0`
+O Vite disponibiliza a interface em `http://localhost:5173`. As telas que consultam dados da API usam `http://127.0.0.1:8000`.
 
-## Segurança e ambientes
-- `STRICT_SECURITY=true` exige `SECRET_KEY` e `ENCRYPTION_KEY` válidos e falha rápido se ausentes.
-- Em dev, valores ausentes geram chaves temporárias para facilitar bootstrap local.
+### API e dependências locais
 
-## CI/CD e migrações
-- O pipeline executa migração controlada via Job (K8s) antes do deploy.
-- Consulte `docs/deploy.md` para detalhes.
+Copie o arquivo de ambiente:
 
-## Trade-offs
-Decisões arquiteturais e riscos conhecidos em `docs/tradeoffs.md`.
-
-## Principais regras de negócio
-- Ledger **append-only**: updates/deletes são bloqueados via hooks.
-- Saldo calculado por soma de postings (com cache temporário).
-- MFA obrigatório acima de `MFA_THRESHOLD_UNITS`.
-- KYC exigido acima de `KYC_REQUIRED_THRESHOLD`.
-- Alertas AML acima de `AML_LARGE_TX_THRESHOLD`.
-
-## Fluxos (Mermaid)
-### Depósito
-```mermaid
-flowchart TD
-  A[Cliente/API] --> B[POST /ledger/transactions]
-  B --> C{Validações}
-  C -->|OK| D[Gerar transação DEPOSIT]
-  D --> E[Atualiza ledger_sequence]
-  E --> F[Calcula hash e grava Transaction]
-  F --> G[Postings: +cliente / -sistema]
-  G --> H[Atualiza cache de saldo]
-  H --> I[Resposta 201]
+```powershell
+Copy-Item .env.example .env
 ```
 
-### Transferência interna
-```mermaid
-flowchart TD
-  A[Cliente/API] --> B[POST /ledger/transfers]
-  B --> C{Validações + Limites}
-  C -->|OK| D[Cria Transaction TRANSFER]
-  D --> E[Ledger sequence + hash]
-  E --> F[Postings: -origem / +destino]
-  F --> G[Atualiza saldos e cache]
-  G --> H[Resposta 201]
+Configure pelo menos as variáveis abaixo em `.env`:
+
+```env
+POSTGRES_USER=ledger
+POSTGRES_PASSWORD=ledger_local
+POSTGRES_DB=ledger
+DATABASE_URL=postgresql+psycopg://ledger:ledger_local@ledger_db:5432/ledger
+REDIS_URL=redis://ledger_redis:6379/0
+SEED_DEV=true
+SEED_EMAIL=dev@luisbank.local
+SEED_PASSWORD=dev123
+SEED_CPF=00000000000
+SEED_NAME=Usuário de desenvolvimento
 ```
 
-### PIX
-```mermaid
-flowchart TD
-  A[Cliente/API] --> B[POST /ledger/pix/transfer]
-  B --> C[Busca chave PIX]
-  C --> D{Validações + Limites}
-  D -->|OK| E[Cria Transferência interna]
-  E --> F[Postings e saldo]
-  F --> G[Resposta 201]
+Na raiz do repositório, inicie a API e os serviços definidos como dependências no Compose:
+
+```bash
+docker compose up --build -d ledger_api
 ```
 
-### MFA / Step‑up Auth
-```mermaid
-flowchart TD
-  A[Cliente/API] --> B[Inicia transação]
-  B --> C{Valor >= MFA_THRESHOLD?}
-  C -->|Não| D[Segue fluxo normal]
-  C -->|Sim| E[Exige MFA]
-  E --> F{OTP válido?}
-  F -->|Não| G[Erro 401]
-  F -->|Sim| D[Segue fluxo normal]
+A API fica em `http://localhost:8000`. A documentação interativa fica em `http://localhost:8000/docs` e a verificação de saúde em `http://localhost:8000/health`.
+
+## Configuração
+
+| Variável | Uso |
+| --- | --- |
+| `DATABASE_URL` | Conexão da API com PostgreSQL |
+| `REDIS_URL` | Cache e filas de tarefas |
+| `SECRET_KEY` | Assinatura dos tokens de acesso |
+| `ENCRYPTION_KEY` | Criptografia de dados sensíveis |
+| `STRICT_SECURITY` | Exige configuração explícita das chaves de segurança |
+| `SEED_DEV` | Cria usuário e conta de desenvolvimento na inicialização |
+| `SEED_EMAIL`, `SEED_PASSWORD`, `SEED_CPF`, `SEED_NAME` | Dados do usuário de desenvolvimento |
+| `KYC_REQUIRED_THRESHOLD` | Limite para exigir validação cadastral; padrão `5000` |
+| `AML_LARGE_TX_THRESHOLD` | Limite para sinalização de transações; padrão `10000` |
+
+Configure os valores locais em `.env`. O `.env.example` lista as variáveis disponíveis para a stack.
+
+## API
+
+As rotas centrais usam o prefixo `/ledger`. Exemplos:
+
+| Método | Rota | Operação |
+| --- | --- | --- |
+| `POST` | `/ledger/auth/login` | Autenticação |
+| `GET` | `/ledger/accounts/me` | Conta da sessão |
+| `GET` | `/ledger/accounts/{id}/balance` | Consulta de saldo |
+| `GET` | `/ledger/accounts/{id}/statement` | Extrato da conta |
+| `POST` | `/ledger/transactions` | Depósito ou saque |
+| `POST` | `/ledger/transfers` | Transferência entre contas |
+| `POST` | `/ledger/pix/transfer` | Transferência Pix |
+| `GET` | `/ledger/ledger/integrity` | Verificação de integridade do ledger |
+
+Os domínios de cartões, empréstimos, investimentos, seguros e pagamentos expõem rotas próprias. Consulte `/docs` para ver os contratos e parâmetros disponíveis.
+
+## Dados e operações
+
+- O saldo é calculado a partir dos lançamentos do ledger e pode ser mantido em cache por até 60 segundos.
+- O step-up de MFA usa o limite de 1.000 unidades monetárias definido no código.
+- Os produtos de investimento de desenvolvimento são criados pelo seed quando `SEED_DEV=true`.
+- Os dados usados pela camada analítica ficam separados no banco `warehouse_db`.
+
+## Validação e CI
+
+Para executar a suíte Python:
+
+```bash
+cd backend
+pytest -q
 ```
 
-### Integridade do ledger
-```mermaid
-flowchart TD
-  A[Cliente/API] --> B[GET /ledger/integrity]
-  B --> C[Itera transações por sequence]
-  C --> D[Recalcula hash encadeado]
-  D --> E{Hash confere?}
-  E -->|Sim| F[OK]
-  E -->|Não| G[Retorna tx com falha]
-```
+O workflow em `.github/workflows/ci.yml` executa a suíte Python, Bandit, auditoria de dependências com `pip-audit` e build da imagem Docker da API.
 
-### KYC (verificação para alto valor)
-```mermaid
-flowchart TD
-  A[Cliente/API] --> B[Inicia operação]
-  B --> C{Valor >= KYC_REQUIRED_THRESHOLD?}
-  C -->|Não| D[Segue fluxo normal]
-  C -->|Sim| E[Verifica perfil KYC]
-  E --> F{Status VERIFIED?}
-  F -->|Não| G[Erro 403 KYC_REQUIRED]
-  F -->|Sim| D[Segue fluxo normal]
-```
+## Documentação
 
-### AML (alerta para transações relevantes)
-```mermaid
-flowchart TD
-  A[Transação confirmada] --> B{Valor >= AML_LARGE_TX_THRESHOLD?}
-  B -->|Não| C[Fim]
-  B -->|Sim| D[Cria alerta AML]
-  D --> C
-```
+- [SLOs](docs/slo.md)
+- [Trade-offs](docs/tradeoffs.md)
+- [Dicionário de dados](docs/data/DATA_DICTIONARY.md)
+- [Consultas SQL de exemplo](docs/data/EXAMPLES.sql)
+- [Dashboard Metabase](docs/data/metabase_dashboard.json)
+- [Backend](backend/README.md)
+- [Analytics](analytics/README.md)
+- [Testes E2E](e2e/README.md)
 
-### Auditoria (trilha e integridade)
-```mermaid
-flowchart TD
-  A[Request autenticado] --> B[Middleware de ledger]
-  B --> C[Grava AuditLog]
-  C --> D[Encadeia hash de auditoria]
-  D --> E[Persistência e retenção]
-```
+## Interface web
 
-## Segurança & Conformidade
-- Dados sensíveis criptografados e tokenizados.
-- Trilha de auditoria com integridade por hash.
-- Detecção de fraude e limites por operação.
-
----
-
-**Status**: plataforma funcional com módulos completos de core banking, compliance e observabilidade.
+![Portal institucional LuisBank](docs/images/luisbank-institucional-atual.png)

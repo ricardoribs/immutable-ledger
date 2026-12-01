@@ -1,5 +1,6 @@
-﻿import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
-import { Bell } from 'lucide-react';
+import { useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
+import { Bell, CircleHelp, LogOut, Menu, X } from 'lucide-react';
 import { useAuthStore } from './store/authStore';
 import Home from './pages/Home';
 import Login from './pages/Login';
@@ -25,115 +26,86 @@ import Notifications from './pages/Notifications';
 import Analytics from './pages/Analytics';
 import FeatureFlags from './pages/FeatureFlags';
 
+const navigationGroups = [
+  { title: 'Conta', links: [['Visão geral', '/app/dashboard'], ['Configurações', '/app/settings'], ['Notificações', '/app/notifications']] },
+  { title: 'Pagamentos', links: [['Pix', '/app/pix'], ['Pagamentos', '/app/payments'], ['Cobrança', '/app/billing']] },
+  { title: 'Crédito', links: [['Cartões', '/app/cards'], ['Empréstimos', '/app/loans']] },
+  { title: 'Investimentos', links: [['Investimentos', '/app/investments'], ['Seguros', '/app/insurance'], ['PJ', '/app/pj'], ['Open Finance', '/app/open-banking']] },
+  { title: 'Compliance e segurança', links: [['Segurança', '/app/security'], ['LGPD', '/app/compliance'], ['Fraude', '/app/fraud'], ['Regulatório', '/app/regulatory']] },
+  { title: 'Operações', links: [['Atendimento', '/app/support'], ['Serviços', '/app/utilities'], ['Observabilidade', '/app/observability'], ['Análises e ML', '/app/analytics'], ['Flags de funcionalidades', '/app/feature-flags']] },
+];
+
 function ProtectedRoute({ children }: { children: JSX.Element }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
   return children;
 }
 
 function AppLayout() {
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
-  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `lb-navlink ${isActive ? 'lb-navlink-active' : ''}`;
+  const [navOpen, setNavOpen] = useState(false);
+  const navLinkClass = ({ isActive }: { isActive: boolean }) => `lb-navlink ${isActive ? 'lb-navlink-active' : ''}`;
+
+  const sidebar = (
+    <aside className="lb-sidebar lb-card lb-card-info p-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+      {navigationGroups.map((group) => (
+        <div className="lb-nav-group" key={group.title}>
+          <div className="lb-nav-title">{group.title}</div>
+          <nav className="space-y-1" aria-label={group.title}>
+            {group.links.map(([label, href]) => (
+              <NavLink key={href} to={href} end={href === '/app/dashboard'} className={navLinkClass} onClick={() => setNavOpen(false)}>
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+      ))}
+    </aside>
+  );
 
   return (
     <div className="min-h-screen lb-app-shell text-slate-900">
-      <header className="lb-app-header text-white">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-white/10 border border-white/20 flex items-center justify-center font-bold">
-              LB
-            </div>
-            <div>
-              <div className="text-base font-semibold">LuisBank</div>
-              <div className="text-[11px] text-white/70">Institucional</div>
-            </div>
-          </div>
-          <div className="hidden md:flex items-center gap-3">
-            <input className="lb-input" placeholder="Buscar serviços e operações" />
-            <button className="relative w-10 h-10 rounded-sm border border-white/20 flex items-center justify-center text-white/80 hover:text-white">
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-2.5 right-2.5 lb-notif-dot" />
-            </button>
-            <Link to="/app/support" className="px-3 py-2 rounded-sm bg-white text-brand-dark text-sm font-semibold">Central de ajuda</Link>
+      <header className="lb-app-header sticky top-0 z-40">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <button
-              onClick={() => { logout(); window.location.href = '/login'; }}
-              className="px-3 py-2 rounded-sm border border-white/50 text-sm hover:bg-white/10"
+              type="button"
+              className="lb-mobile-menu inline-flex h-11 w-11 shrink-0 items-center justify-center lg:hidden"
+              aria-label={navOpen ? 'Fechar navegação' : 'Abrir navegação'}
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen((open) => !open)}
             >
-              Sair
+              {navOpen ? <X size={19} /> : <Menu size={19} />}
             </button>
-            <div className="lb-avatar">LR</div>
+            <Link to="/app/dashboard" className="flex min-w-0 items-center gap-2.5" aria-label="LuisBank, visão geral">
+              <img src="/luisbank-icon.svg" alt="" aria-hidden="true" className="h-10 w-10 rounded-full border border-gray-100 bg-white p-1" />
+              <span className="hidden sm:block"><span className="block text-base font-bold leading-5">LuisBank</span><span className="block text-xs text-gray-500">Sua conta</span></span>
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button type="button" onClick={() => navigate('/app/notifications')} className="lb-header-icon" aria-label="Notificações"><Bell size={18} /><span className="lb-notif-dot" /></button>
+            <Link to="/app/support" className="lb-header-support"><CircleHelp size={17} /><span className="hidden sm:inline">Ajuda</span></Link>
+            <button type="button" onClick={() => { logout(); navigate('/login'); }} className="lb-logout-button"><LogOut size={16} /><span className="hidden sm:inline">Sair</span></button>
           </div>
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto px-6 mt-4 pb-12">
-        <div className="grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-6">
-          <aside className="lb-card lb-card-info p-4">
-            <div className="lb-nav-group">
-              <div className="lb-nav-title">Conta</div>
-              <nav className="space-y-1">
-                <NavLink to="/app/dashboard" className={navLinkClass}>Visão geral</NavLink>
-                <NavLink to="/app/settings" className={navLinkClass}>Configurações</NavLink>
-                <NavLink to="/app/notifications" className={navLinkClass}>Notificações</NavLink>
-              </nav>
-            </div>
-            <div className="lb-nav-group">
-              <div className="lb-nav-title">Pagamentos</div>
-              <nav className="space-y-1">
-                <NavLink to="/app/pix" className={navLinkClass}>Pix</NavLink>
-                <NavLink to="/app/payments" className={navLinkClass}>Pagamentos</NavLink>
-                <NavLink to="/app/billing" className={navLinkClass}>Cobrança</NavLink>
-              </nav>
-            </div>
-            <div className="lb-nav-group">
-              <div className="lb-nav-title">Crédito</div>
-              <nav className="space-y-1">
-                <NavLink to="/app/cards" className={navLinkClass}>Cartões</NavLink>
-                <NavLink to="/app/loans" className={navLinkClass}>Empréstimos</NavLink>
-              </nav>
-            </div>
-            <div className="lb-nav-group">
-              <div className="lb-nav-title">Investimentos</div>
-              <nav className="space-y-1">
-                <NavLink to="/app/investments" className={navLinkClass}>Investimentos</NavLink>
-                <NavLink to="/app/insurance" className={navLinkClass}>Seguros</NavLink>
-                <NavLink to="/app/pj" className={navLinkClass}>PJ</NavLink>
-                <NavLink to="/app/open-banking" className={navLinkClass}>Open Finance</NavLink>
-              </nav>
-            </div>
-            <div className="lb-nav-group">
-              <div className="lb-nav-title">Compliance & Segurança</div>
-              <nav className="space-y-1">
-                <NavLink to="/app/security" className={navLinkClass}>Segurança</NavLink>
-                <NavLink to="/app/compliance" className={navLinkClass}>LGPD</NavLink>
-                <NavLink to="/app/fraud" className={navLinkClass}>Fraude</NavLink>
-                <NavLink to="/app/regulatory" className={navLinkClass}>Regulatório</NavLink>
-              </nav>
-            </div>
-            <div className="lb-nav-group">
-              <div className="lb-nav-title">Operações</div>
-              <nav className="space-y-1">
-                <NavLink to="/app/support" className={navLinkClass}>Atendimento</NavLink>
-                <NavLink to="/app/utilities" className={navLinkClass}>Serviços</NavLink>
-                <NavLink to="/app/observability" className={navLinkClass}>Observabilidade</NavLink>
-                <NavLink to="/app/analytics" className={navLinkClass}>Análises e ML</NavLink>
-                <NavLink to="/app/feature-flags" className={navLinkClass}>Flags de funcionalidades</NavLink>
-              </nav>
-            </div>
-          </aside>
-          <main className="space-y-5">
-            <div className="lb-card lb-card-util lb-card-compact flex flex-wrap items-center justify-between gap-3">
+      <div className="mx-auto max-w-7xl px-4 pb-10 pt-5 sm:px-6 sm:pt-7">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-7">
+          <div className={`${navOpen ? 'block' : 'hidden'} lg:block`}>
+            {sidebar}
+          </div>
+          <main className="min-w-0 space-y-5">
+            <div className="lb-app-toolbar flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="lb-label">Visão geral</div>
-                <div className="text-base font-semibold text-slate-900">Painel operacional</div>
+                <div className="lb-label">LuisBank · ambiente seguro</div>
+                <div className="mt-1 text-lg font-semibold text-slate-900">Painel da conta</div>
               </div>
               <div className="flex items-center gap-2">
-                <button onClick={() => navigate('/app/payments')} className="px-3 py-2 rounded-sm bg-slate-900 text-white text-xs">Nova transferência</button>
-                <button onClick={() => navigate('/app/analytics')} className="px-3 py-2 rounded-sm border border-slate-300 text-xs">Relatórios</button>
+                <button type="button" onClick={() => navigate('/app/payments')} className="lb-toolbar-primary">Nova transferência</button>
+                <button type="button" onClick={() => navigate('/app/analytics')} className="lb-toolbar-secondary hidden sm:inline-flex">Relatórios</button>
               </div>
             </div>
             <Outlet />
@@ -150,14 +122,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
-        <Route
-          path="/app"
-          element={
-            <ProtectedRoute>
-              <AppLayout />
-            </ProtectedRoute>
-          }
-        >
+        <Route path="/app" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="pix" element={<PixPage />} />

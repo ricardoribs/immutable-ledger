@@ -1,13 +1,34 @@
-﻿from airflow import DAG
+import os
+
+from airflow import DAG
 from airflow.providers.postgres.operators.postgres import PostgresOperator
 from datetime import datetime
 
-LEDGER_CONN = "host=ledger_db user=postgres password=postgres dbname=ledger_core"
+def _required_env(name: str) -> str:
+    value = os.getenv(name)
+    if not value:
+        raise RuntimeError(f"{name} must be set to run the ledger ETL")
+    return value
+
+
+def _quote_conninfo(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("'", "\\'")
+
+
+LEDGER_CONN = " ".join(
+    (
+        f"host='{_quote_conninfo(os.getenv('LEDGER_DB_HOST', 'ledger_db'))}'",
+        f"port='{_quote_conninfo(os.getenv('LEDGER_DB_PORT', '5432'))}'",
+        f"user='{_quote_conninfo(os.getenv('LEDGER_DB_USER', 'postgres'))}'",
+        f"password='{_quote_conninfo(_required_env('POSTGRES_PASSWORD'))}'",
+        f"dbname='{_quote_conninfo(os.getenv('LEDGER_DB_NAME', 'ledger_core'))}'",
+    )
+)
 
 
 def _dblink_select(sql: str) -> str:
     return "select * from dblink('{conn}', '{sql}') as t".format(
-        conn=LEDGER_CONN,
+        conn=LEDGER_CONN.replace("'", "''"),
         sql=sql.replace("'", "''"),
     )
 

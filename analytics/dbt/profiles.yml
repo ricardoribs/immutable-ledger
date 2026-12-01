@@ -3,9 +3,9 @@ ledger_dbt:
   outputs:
     dev:
       type: postgres
-      host: warehouse_db
-      user: postgres
-      password: postgres
-      port: 5433
-      dbname: warehouse
-      schema: public
+      host: "{{ env_var('DBT_HOST', 'warehouse_db') }}"
+      user: "{{ env_var('DBT_USER', 'postgres') }}"
+      password: "{{ env_var('DBT_PASSWORD') }}"
+      port: "{{ env_var('DBT_PORT', '5433') | int }}"
+      dbname: "{{ env_var('DBT_DBNAME', 'warehouse') }}"
+      schema: "{{ env_var('DBT_SCHEMA', 'public') }}"

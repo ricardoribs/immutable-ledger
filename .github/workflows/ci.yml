@@ -16,15 +16,19 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install deps
+        working-directory: backend
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install bandit pip-audit pytest pytest-cov pytest-asyncio
       - name: Unit tests
+        working-directory: backend
         run: pytest -q --cov-fail-under=0
       - name: SAST (Bandit)
+        working-directory: backend
         run: bandit -r src -x tests -ii -s B108,B105,B106,B110,B112,B311
       - name: Dependency audit
+        working-directory: backend
         run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-0994
 
   build:
@@ -33,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build image
-        run: docker build -t ledger-api:ci .
+        run: docker build -t ledger-api:ci ./backend
 
   deploy-staging:
     runs-on: ubuntu-latest
@@ -51,28 +55,28 @@ jobs:
           fi
           echo "$KUBECONFIG_B64" | base64 -d > kubeconfig
           export KUBECONFIG=$PWD/kubeconfig
-          kubectl apply -f k8s/namespace.yaml
-          if [ -f k8s/secrets.yaml ]; then
-            kubectl apply -f k8s/secrets.yaml
+          kubectl apply -f infrastructure/k8s/namespace.yaml
+          if [ -f infrastructure/k8s/secrets.yaml ]; then
+            kubectl apply -f infrastructure/k8s/secrets.yaml
           else
-            echo "k8s/secrets.yaml ausente. Skip."
+            echo "infrastructure/k8s/secrets.yaml ausente. Skip."
           fi
           kubectl delete job ledger-db-migrate -n ledger --ignore-not-found
-          kubectl apply -f k8s/jobs/db-migrate-job.yaml
+          kubectl apply -f infrastructure/k8s/jobs/db-migrate-job.yaml
           kubectl wait --for=condition=complete job/ledger-db-migrate -n ledger --timeout=300s
           kubectl logs job/ledger-db-migrate -n ledger
-          kubectl apply -f k8s/api-deployment.yaml \
-            -f k8s/encryption-config.yaml \
-            -f k8s/hpa.yaml \
-            -f k8s/ingress.yaml \
-            -f k8s/kafka-statefulset.yaml \
-            -f k8s/network-policy.yaml \
-            -f k8s/pod-security-policy.yaml \
-            -f k8s/postgres-statefulset.yaml \
-            -f k8s/rbac.yaml \
-            -f k8s/redis-deployment.yaml \
-            -f k8s/strategy-examples.yaml \
-            -f k8s/worker-deployment.yaml
+          kubectl apply -f infrastructure/k8s/api-deployment.yaml \
+            -f infrastructure/k8s/encryption-config.yaml \
+            -f infrastructure/k8s/hpa.yaml \
+            -f infrastructure/k8s/ingress.yaml \
+            -f infrastructure/k8s/kafka-statefulset.yaml \
+            -f infrastructure/k8s/network-policy.yaml \
+            -f infrastructure/k8s/pod-security-policy.yaml \
+            -f infrastructure/k8s/postgres-statefulset.yaml \
+            -f infrastructure/k8s/rbac.yaml \
+            -f infrastructure/k8s/redis-deployment.yaml \
+            -f infrastructure/k8s/strategy-examples.yaml \
+            -f infrastructure/k8s/worker-deployment.yaml
 
   deploy-prod:
     runs-on: ubuntu-latest
@@ -87,18 +91,18 @@ jobs:
           echo "$KUBECONFIG_B64" | base64 -d > kubeconfig
           export KUBECONFIG=$PWD/kubeconfig
           kubectl delete job ledger-db-migrate -n ledger --ignore-not-found
-          kubectl apply -f k8s/jobs/db-migrate-job.yaml
+          kubectl apply -f infrastructure/k8s/jobs/db-migrate-job.yaml
           kubectl wait --for=condition=complete job/ledger-db-migrate -n ledger --timeout=300s
           kubectl logs job/ledger-db-migrate -n ledger
-          kubectl apply -f k8s/api-deployment.yaml \
-            -f k8s/encryption-config.yaml \
-            -f k8s/hpa.yaml \
-            -f k8s/ingress.yaml \
-            -f k8s/kafka-statefulset.yaml \
-            -f k8s/network-policy.yaml \
-            -f k8s/pod-security-policy.yaml \
-            -f k8s/postgres-statefulset.yaml \
-            -f k8s/rbac.yaml \
-            -f k8s/redis-deployment.yaml \
-            -f k8s/strategy-examples.yaml \
-            -f k8s/worker-deployment.yaml
+          kubectl apply -f infrastructure/k8s/api-deployment.yaml \
+            -f infrastructure/k8s/encryption-config.yaml \
+            -f infrastructure/k8s/hpa.yaml \
+            -f infrastructure/k8s/ingress.yaml \
+            -f infrastructure/k8s/kafka-statefulset.yaml \
+            -f infrastructure/k8s/network-policy.yaml \
+            -f infrastructure/k8s/pod-security-policy.yaml \
+            -f infrastructure/k8s/postgres-statefulset.yaml \
+            -f infrastructure/k8s/rbac.yaml \
+            -f infrastructure/k8s/redis-deployment.yaml \
+            -f infrastructure/k8s/strategy-examples.yaml \
+            -f infrastructure/k8s/worker-deployment.yaml
