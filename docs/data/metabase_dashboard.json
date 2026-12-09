@@ -1,42 +1,42 @@
-﻿{
+{
   "name": "LuisBank - Data Overview",
-  "description": "Dashboard base para KPIs do LuisBank",
+  "description": "Starter dashboard for LuisBank KPIs",
   "pages": [
     {
-      "name": "Visao Geral",
+      "name": "Overview",
       "cards": [
         {
-          "title": "KPIs Diarios",
+          "title": "Daily KPIs",
           "query": "select * from fact_daily_kpis order by tx_date desc"
         },
         {
-          "title": "Ticket Medio por Operacao",
+          "title": "Average Transaction Amount by Operation",
           "query": "select operation_type, avg(amount) as avg_amount from fact_transactions group by operation_type"
         },
         {
-          "title": "Top Clientes por Saldo",
+          "title": "Top Customers by Balance",
           "query": "select user_id, sum(balance) as total_balance from dim_account group by user_id order by total_balance desc limit 10"
         }
       ]
     },
     {
-      "name": "Segmentacao",
+      "name": "Segmentation",
       "cards": [
         {
-          "title": "Distribuicao de Segmentos",
+          "title": "Segment Distribution",
           "query": "select segment, count(*) as total from customer_segments group by segment"
         }
       ]
     },
     {
-      "name": "Qualidade",
+      "name": "Data Quality",
       "cards": [
         {
-          "title": "Checks de Qualidade",
+          "title": "Data Quality Checks",
           "query": "select * from dw.dq_checks order by run_at desc limit 20"
         },
         {
-          "title": "Eventos CDC",
+          "title": "CDC Events",
           "query": "select * from dw.cdc_events order by captured_at desc limit 20"
         }
       ]

@@ -1,6 +1,7 @@
-﻿# Data Dictionary (DW)
+# Data Dictionary (DW)
 
-Tabela: dw.users
+Table: `dw.users`
+
 - id (int)
 - name (text)
 - email (text)
@@ -8,7 +9,8 @@ Tabela: dw.users
 - created_at (timestamp)
 - mfa_enabled (boolean)
 
-Tabela: dw.accounts
+Table: `dw.accounts`
+
 - id (int)
 - user_id (int)
 - account_number (text)
@@ -19,7 +21,8 @@ Tabela: dw.accounts
 - status (text)
 - created_at (timestamp)
 
-Tabela: dw.transactions_p (partitioned)
+Table: `dw.transactions_p` (partitioned)
+
 - id (int)
 - account_id (int)
 - idempotency_key (text)
@@ -32,7 +35,8 @@ Tabela: dw.transactions_p (partitioned)
 - record_hash (text)
 - tx_date (date)
 
-Tabela: dw.postings_p (partitioned)
+Table: `dw.postings_p` (partitioned)
+
 - id (int)
 - transaction_id (int)
 - account_id (int)
@@ -40,25 +44,29 @@ Tabela: dw.postings_p (partitioned)
 - timestamp (timestamp)
 - posting_date (date)
 
-Tabela: dw.kyc_profiles
+Table: `dw.kyc_profiles`
+
 - id (int)
 - user_id (int)
 - status (text)
 - risk_level (text)
 - created_at (timestamp)
 
-Tabela: dw.dq_checks
+Table: `dw.dq_checks`
+
 - run_at (timestamp)
 - check_name (text)
 - status (text)
 - detail (text)
 
-Tabela: dw.cdc_events
+Table: `dw.cdc_events`
+
 - id (bigserial)
 - captured_at (timestamp)
 - payload (text)
 
-Modelos dbt
+## dbt models
+
 - stg_users, stg_accounts, stg_transactions, stg_postings, stg_kyc_profiles
 - dim_customer, dim_account
 - fact_transactions, fact_postings, fact_daily_kpis

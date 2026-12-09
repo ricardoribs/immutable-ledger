@@ -1,22 +1,22 @@
-﻿# Analytics
+# Analytics
 
-O fluxo de dados integra o ledger PostgreSQL, Airflow, dbt e Metabase.
+The data pipeline integrates the PostgreSQL ledger, Airflow, dbt, and Metabase.
 
-## Fluxo
+## Pipeline
 
-1. Gere dados de demonstração com `python -m scripts.generate_fake_wallet` a partir de `backend/`.
-2. A DAG `ledger_etl`, em `airflow/dags/etl_ledger.py`, carrega dados do core para o warehouse e registra verificações de qualidade em `dw.dq_checks`.
-3. O dbt transforma as tabelas em staging e marts; snapshots ficam em `dbt/snapshots/`.
-4. O Metabase consulta os modelos do warehouse.
+1. From `backend/`, generate sample data with `python -m scripts.generate_fake_wallet`.
+2. The `ledger_etl` DAG in `airflow/dags/etl_ledger.py` loads core data into the warehouse and records data quality checks in `dw.dq_checks`.
+3. dbt transforms the tables into staging models and marts; snapshots are stored in `dbt/snapshots/`.
+4. Metabase queries the warehouse models.
 
-O serviço `dbt` do Compose executa `dbt run`. Para snapshots, use `docker compose run --rm dbt dbt snapshot`.
+The Compose `dbt` service runs `dbt run`. To create snapshots, run `docker compose run --rm dbt dbt snapshot`.
 
-## CDC opcional
+## Optional CDC
 
-A partir de `backend/`, execute `python -m scripts.cdc_wal_consumer`. Para aplicar eventos ao warehouse, configure `CDC_APPLY=true` e `CDC_WAREHOUSE_DSN`. O plugin de saída pode ser definido com `CDC_OUTPUT_PLUGIN` (padrão: `pgoutput`).
+From `backend/`, run `python -m scripts.cdc_wal_consumer`. To apply events to the warehouse, set `CDC_APPLY=true` and `CDC_WAREHOUSE_DSN`. Set the output plugin with `CDC_OUTPUT_PLUGIN` (default: `pgoutput`).
 
-## Referências de dados
+## Data references
 
-- [Dicionário de dados](../docs/data/DATA_DICTIONARY.md)
-- [Consultas de exemplo](../docs/data/EXAMPLES.sql)
-- [Dashboard Metabase](../docs/data/metabase_dashboard.json)
+- [Data dictionary](../docs/data/DATA_DICTIONARY.md)
+- [Sample queries](../docs/data/EXAMPLES.sql)
+- [Metabase dashboard](../docs/data/metabase_dashboard.json)
