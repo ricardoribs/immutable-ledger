@@ -53,7 +53,8 @@ def anyio_backend():
 # Isso evita abrir e fechar conexoes a cada teste.
 @pytest.fixture(scope="session")
 async def client():
-    await app.router.startup()
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
-        yield c
-    await app.router.shutdown()
+    async with app.router.lifespan_context(app):
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as c:
+            yield c
