@@ -1,44 +1,44 @@
 # LuisBank
 
-Plataforma de core banking com interface web React, API FastAPI, ledger transacional e serviços locais de dados e observabilidade.
+Core banking platform with a React web interface, a FastAPI service, a transaction ledger, and local data and observability services.
 
-## Sumário
+## Contents
 
-- [Visão geral](#visão-geral)
-- [Funcionalidades](#funcionalidades)
-- [Arquitetura](#arquitetura)
-- [Estrutura do projeto](#estrutura-do-projeto)
-- [Requisitos](#requisitos)
-- [Início rápido](#início-rápido)
-- [Configuração](#configuração)
+- [Overview](#overview)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Project structure](#project-structure)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
 - [API](#api)
-- [Dados e operações](#dados-e-operações)
-- [Validação e CI](#validação-e-ci)
-- [Documentação](#documentação)
-- [Capturas de tela](#capturas-de-tela)
+- [Data and operations](#data-and-operations)
+- [Validation and CI](#validation-and-ci)
+- [Documentation](#documentation)
+- [Web interface](#web-interface)
 
-## Visão geral
+## Overview
 
-O LuisBank reúne fluxos de conta, pagamentos e serviços financeiros em uma interface web e uma API organizada por domínios. O ledger registra lançamentos e disponibiliza consultas de saldo, extrato e integridade.
+LuisBank brings account, payment, and financial service workflows together in a web interface and an API organized by domain. The ledger records entries and provides balance, statement, and integrity queries.
 
-O repositório também inclui uma aplicação mobile Expo, infraestrutura Docker/Kubernetes, pipeline analítico com Airflow e dbt e ferramentas para métricas, logs e traces.
+The repository also includes an Expo mobile app, Docker and Kubernetes infrastructure, an analytics pipeline with Airflow and dbt, and tools for metrics, logs, and traces.
 
-## Funcionalidades
+## Features
 
-| Área | Recursos |
+| Area | Features |
 | --- | --- |
-| Contas e ledger | Contas, lançamentos, transferências, extratos e verificação de integridade |
-| Acesso e segurança | Autenticação, MFA TOTP, códigos de recuperação, dispositivos e auditoria |
-| Pagamentos | Pix, cobranças, pagamentos e operações agendadas |
-| Produtos | Cartões, empréstimos, investimentos, seguros e serviços para empresas |
-| Operações | Compliance, análise de fraude, notificações, atendimento e gestão de limites |
-| Dados e observabilidade | Airflow, dbt, Metabase, Prometheus, Grafana, Jaeger e ELK |
+| Accounts and ledger | Accounts, entries, transfers, statements, and integrity checks |
+| Access and security | Authentication, TOTP MFA, recovery codes, devices, and auditing |
+| Payments | Pix transfers, collections, payments, and scheduled operations |
+| Products | Cards, loans, investments, insurance, and business services |
+| Operations | Compliance, fraud analysis, notifications, support, and limit management |
+| Data and observability | Airflow, dbt, Metabase, Prometheus, Grafana, Jaeger, and ELK |
 
-## Arquitetura
+## Architecture
 
 ```mermaid
 flowchart LR
-    Browser[navegador] --> Web[React + Vite]
+    Browser[Browser] --> Web[React + Vite]
     Web --> API[FastAPI]
     API --> DB[(PostgreSQL)]
     API --> Cache[(Redis)]
@@ -48,33 +48,33 @@ flowchart LR
     API --> Traces[Jaeger]
     API --> Logs[ELK]
     Airflow --> DBT[dbt]
-    DBT --> Warehouse[(PostgreSQL analítico)]
+    DBT --> Warehouse[(Analytics PostgreSQL)]
     Warehouse --> Metabase[Metabase]
 ```
 
-## Estrutura do projeto
+## Project structure
 
-| Caminho | Conteúdo |
+| Path | Contents |
 | --- | --- |
-| `backend/` | API, domínios, serviços, scripts e testes Python |
-| `frontend/` | Aplicação web React e Vite |
-| `mobile/` | Aplicação Expo |
-| `infrastructure/` | Compose, Kubernetes, bancos e observabilidade |
-| `analytics/` | DAGs do Airflow, projeto dbt e análises |
-| `e2e/` | Configuração e documentação dos fluxos Playwright |
-| `docs/` | SLOs, decisões técnicas e documentação dos dados |
+| `backend/` | API, domains, services, scripts, and Python tests |
+| `frontend/` | React and Vite web app |
+| `mobile/` | Expo app |
+| `infrastructure/` | Compose, Kubernetes, databases, and observability |
+| `analytics/` | Airflow DAGs, dbt project, and analytics |
+| `e2e/` | Playwright workflow configuration and documentation |
+| `docs/` | SLOs, technical decisions, and data documentation |
 
-## Requisitos
+## Requirements
 
-- Node.js e npm para a interface web.
-- Python 3.11 para executar a API localmente.
-- Docker e Docker Compose para iniciar a API com PostgreSQL, Redis e Vault.
+- Node.js and npm for the web app.
+- Python 3.11 to run the API locally.
+- Docker and Docker Compose to start the API with PostgreSQL, Redis, and Vault.
 
-## Início rápido
+## Quick start
 
-### Interface web
+### Web app
 
-Para iniciar a interface sem subir os serviços Docker:
+To start the web app without starting the Docker services:
 
 ```bash
 cd frontend
@@ -82,17 +82,17 @@ npm ci
 npm run dev
 ```
 
-O Vite disponibiliza a interface em `http://localhost:5173`. As telas que consultam dados da API usam `http://127.0.0.1:8000`.
+Vite serves the app at `http://localhost:5173`. Screens that fetch data from the API use `http://127.0.0.1:8000`.
 
-### API e dependências locais
+### API and local dependencies
 
-Copie o arquivo de ambiente:
+Copy the environment file:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Configure pelo menos as variáveis abaixo em `.env`:
+Set at least the following variables in `.env`:
 
 ```env
 POSTGRES_USER=ledger
@@ -104,79 +104,79 @@ SEED_DEV=true
 SEED_EMAIL=dev@luisbank.local
 SEED_PASSWORD=dev123
 SEED_CPF=00000000000
-SEED_NAME=Usuário de desenvolvimento
+SEED_NAME=Development user
 ```
 
-Na raiz do repositório, inicie a API e os serviços definidos como dependências no Compose:
+From the repository root, start the API and the services listed as its Compose dependencies:
 
 ```bash
 docker compose up --build -d ledger_api
 ```
 
-A API fica em `http://localhost:8000`. A documentação interativa fica em `http://localhost:8000/docs` e a verificação de saúde em `http://localhost:8000/health`.
+The API is available at `http://localhost:8000`. Interactive API docs are at `http://localhost:8000/docs`, and the health check is at `http://localhost:8000/health`.
 
-## Configuração
+## Configuration
 
-| Variável | Uso |
+| Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Conexão da API com PostgreSQL |
-| `REDIS_URL` | Cache e filas de tarefas |
-| `SECRET_KEY` | Assinatura dos tokens de acesso |
-| `ENCRYPTION_KEY` | Criptografia de dados sensíveis |
-| `STRICT_SECURITY` | Exige configuração explícita das chaves de segurança |
-| `SEED_DEV` | Cria usuário e conta de desenvolvimento na inicialização |
-| `SEED_EMAIL`, `SEED_PASSWORD`, `SEED_CPF`, `SEED_NAME` | Dados do usuário de desenvolvimento |
-| `KYC_REQUIRED_THRESHOLD` | Limite para exigir validação cadastral; padrão `5000` |
-| `AML_LARGE_TX_THRESHOLD` | Limite para sinalização de transações; padrão `10000` |
+| `DATABASE_URL` | API connection to PostgreSQL |
+| `REDIS_URL` | Cache and task queues |
+| `SECRET_KEY` | Signs access tokens |
+| `ENCRYPTION_KEY` | Encrypts sensitive data |
+| `STRICT_SECURITY` | Requires explicit security key configuration |
+| `SEED_DEV` | Creates a development user and account at startup |
+| `SEED_EMAIL`, `SEED_PASSWORD`, `SEED_CPF`, `SEED_NAME` | Development user details |
+| `KYC_REQUIRED_THRESHOLD` | Threshold for requiring identity verification; default: `5000` |
+| `AML_LARGE_TX_THRESHOLD` | Threshold for flagging transactions; default: `10000` |
 
-Configure os valores locais em `.env`. O `.env.example` lista as variáveis disponíveis para a stack.
+Set local values in `.env`. The `.env.example` file lists the variables available to the stack.
 
 ## API
 
-As rotas centrais usam o prefixo `/ledger`. Exemplos:
+Core routes use the `/ledger` prefix. Examples:
 
-| Método | Rota | Operação |
+| Method | Route | Operation |
 | --- | --- | --- |
-| `POST` | `/ledger/auth/login` | Autenticação |
-| `GET` | `/ledger/accounts/me` | Conta da sessão |
-| `GET` | `/ledger/accounts/{id}/balance` | Consulta de saldo |
-| `GET` | `/ledger/accounts/{id}/statement` | Extrato da conta |
-| `POST` | `/ledger/transactions` | Depósito ou saque |
-| `POST` | `/ledger/transfers` | Transferência entre contas |
-| `POST` | `/ledger/pix/transfer` | Transferência Pix |
-| `GET` | `/ledger/ledger/integrity` | Verificação de integridade do ledger |
+| `POST` | `/ledger/auth/login` | Authentication |
+| `GET` | `/ledger/accounts/me` | Current session account |
+| `GET` | `/ledger/accounts/{id}/balance` | Balance lookup |
+| `GET` | `/ledger/accounts/{id}/statement` | Account statement |
+| `POST` | `/ledger/transactions` | Deposit or withdrawal |
+| `POST` | `/ledger/transfers` | Transfer between accounts |
+| `POST` | `/ledger/pix/transfer` | Pix transfer |
+| `GET` | `/ledger/ledger/integrity` | Ledger integrity check |
 
-Os domínios de cartões, empréstimos, investimentos, seguros e pagamentos expõem rotas próprias. Consulte `/docs` para ver os contratos e parâmetros disponíveis.
+The cards, loans, investments, insurance, and payments domains expose their own routes. See `/docs` for the available contracts and parameters.
 
-## Dados e operações
+## Data and operations
 
-- O saldo é calculado a partir dos lançamentos do ledger e pode ser mantido em cache por até 60 segundos.
-- O step-up de MFA usa o limite de 1.000 unidades monetárias definido no código.
-- Os produtos de investimento de desenvolvimento são criados pelo seed quando `SEED_DEV=true`.
-- Os dados usados pela camada analítica ficam separados no banco `warehouse_db`.
+- Balances are calculated from ledger entries and may be cached for up to 60 seconds.
+- MFA step-up uses the 1,000 monetary-unit threshold defined in the code.
+- Development investment products are created by the seed when `SEED_DEV=true`.
+- Analytics data is stored separately in the `warehouse_db` database.
 
-## Validação e CI
+## Validation and CI
 
-Para executar a suíte Python:
+Run the Python test suite:
 
 ```bash
 cd backend
 pytest -q
 ```
 
-O workflow em `.github/workflows/ci.yml` executa a suíte Python, Bandit, auditoria de dependências com `pip-audit` e build da imagem Docker da API.
+The workflow in `.github/workflows/ci.yml` runs the Python suite, Bandit, a dependency audit with `pip-audit`, and a Docker image build for the API.
 
-## Documentação
+## Documentation
 
-- [SLOs](docs/slo.md)
-- [Trade-offs](docs/tradeoffs.md)
-- [Dicionário de dados](docs/data/DATA_DICTIONARY.md)
-- [Consultas SQL de exemplo](docs/data/EXAMPLES.sql)
-- [Dashboard Metabase](docs/data/metabase_dashboard.json)
+- [Operational SLOs](docs/slo.md)
+- [Architecture trade-offs](docs/tradeoffs.md)
+- [Data dictionary](docs/data/DATA_DICTIONARY.md)
+- [Sample SQL queries](docs/data/EXAMPLES.sql)
+- [Metabase dashboard](docs/data/metabase_dashboard.json)
 - [Backend](backend/README.md)
 - [Analytics](analytics/README.md)
-- [Testes E2E](e2e/README.md)
+- [E2E tests](e2e/README.md)
 
-## Interface web
+## Web interface
 
-![Portal institucional LuisBank](docs/images/luisbank-institucional-atual.png)
+![LuisBank institutional portal](docs/images/luisbank-institucional-atual.png)

@@ -1,14 +1,14 @@
-﻿# Backend
+# Backend
 
-API FastAPI do LuisBank. A aplicação fica em `src/`, os testes em `tests/` e os utilitários operacionais em `scripts/`.
+LuisBank's FastAPI service. The application code is in `src/`, tests are in `tests/`, and operational utilities are in `scripts/`.
 
-## Desenvolvimento
+## Development
 
-Execute a partir desta pasta:
+Run these commands from this directory:
 
 ```bash
 python -m pip install -r requirements.txt
 uvicorn src.main:app --reload
 ```
 
-Rode a suíte com `pytest`. Scripts Python podem ser chamados como módulos, por exemplo `python -m scripts.db_migrate`.
+Run the test suite with `pytest`. Python scripts can be invoked as modules, for example: `python -m scripts.db_migrate`.

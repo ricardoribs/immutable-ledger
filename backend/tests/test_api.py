@@ -1,138 +1,143 @@
-import pytest
-import httpx
 from uuid import uuid4
 
-# URL da API rodando no Docker
-BASE_URL = "http://localhost:8000"
+import pytest
+from httpx import AsyncClient
 
-# ==========================================
-# UTILITÁRIOS
-# ==========================================
-def get_random_name():
-    return f"Tester_{uuid4().hex[:8]}"
 
-def get_idem_key():
-    return str(uuid4())
+def _account_payload():
+    suffix = uuid4().hex
+    return {
+        "name": f"Tester {suffix[:8]}",
+        "cpf": (
+            f"{int(suffix[:8], 16) % 100_000_000:08d}"
+            f"{int(suffix[8:11], 16) % 1000:03d}"
+        ),
+        "email": f"tester-{suffix}@example.com",
+        "password": "secret_password",
+    }
 
-# ==========================================
-# TESTES
-# ==========================================
+
+async def _create_account(client: AsyncClient):
+    payload = _account_payload()
+    response = await client.post("/ledger/accounts", json=payload)
+    assert response.status_code == 201, response.text
+
+    login = await client.post(
+        "/ledger/auth/login",
+        data={"username": payload["email"], "password": payload["password"]},
+    )
+    assert login.status_code == 200, login.text
+
+    return response.json()["id"], {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
 
 @pytest.mark.asyncio
-async def test_health_check():
-    """Verifica se a API está viva"""
-    async with httpx.AsyncClient(base_url=BASE_URL) as client:
-        response = await client.get("/health")
+async def test_health_check(client: AsyncClient):
+    response = await client.get("/health")
+
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json()["status"] == "ok"
+
 
 @pytest.mark.asyncio
-async def test_create_account_and_login():
-    """Testa criação de conta e login com senha"""
-    async with httpx.AsyncClient(base_url=BASE_URL) as client:
-        # 1. Cria Conta (AGORA COM SENHA)
-        name = get_random_name()
-        password = "secret_password"
-        
-        # CORREÇÃO: Adicionamos o campo "password"
-        resp_create = await client.post("/ledger/accounts", json={"name": name, "password": password})
-        
-        assert resp_create.status_code == 201
-        data = resp_create.json()
-        account_id = data["id"]
-        assert "id" in data
-        
-        # 2. Tenta Logar (Sucesso)
-        resp_login = await client.post("/ledger/login", json={"account_id": account_id, "password": password})
-        assert resp_login.status_code == 200
-        
-        # 3. Tenta Logar (Senha Errada)
-        resp_fail = await client.post("/ledger/login", json={"account_id": account_id, "password": "wrong"})
-        assert resp_fail.status_code == 401
+async def test_create_account_and_login(client: AsyncClient):
+    payload = _account_payload()
+    response = await client.post("/ledger/accounts", json=payload)
+
+    assert response.status_code == 201, response.text
+    assert "id" in response.json()
+
+    login = await client.post(
+        "/ledger/auth/login",
+        data={"username": payload["email"], "password": payload["password"]},
+    )
+    assert login.status_code == 200, login.text
+
+    failed_login = await client.post(
+        "/ledger/auth/login",
+        data={"username": payload["email"], "password": "wrong_password"},
+    )
+    assert failed_login.status_code == 400
+
 
 @pytest.mark.asyncio
-async def test_deposit_and_idempotency():
-    """Testa depósito e se o sistema bloqueia duplicação (Idempotência)"""
-    async with httpx.AsyncClient(base_url=BASE_URL) as client:
-        # Cria conta (AGORA COM SENHA)
-        resp = await client.post("/ledger/accounts", json={"name": "Idem Test", "password": "123"})
-        acc_id = resp.json()["id"]
-        
-        # Prepara Depósito
-        idem_key = get_idem_key() # Chave ÚNICA
-        amount = 5000 # R$ 50,00
-        payload = {
-            "idempotency_key": idem_key,
-            "amount": amount,
+async def test_deposit_and_idempotency(client: AsyncClient):
+    account_id, headers = await _create_account(client)
+    payload = {
+        "idempotency_key": str(uuid4()),
+        "amount": 50,
+        "type": "DEPOSIT",
+        "account_id": account_id,
+    }
+
+    first = await client.post("/ledger/transactions", json=payload, headers=headers)
+    assert first.status_code == 201, first.text
+
+    repeated = await client.post("/ledger/transactions", json=payload, headers=headers)
+    assert repeated.status_code == 201, repeated.text
+    assert repeated.headers.get("x-idempotency-hit") == "true"
+
+    balance = await client.get(
+        f"/ledger/accounts/{account_id}/balance", headers=headers
+    )
+    assert balance.status_code == 200, balance.text
+    assert balance.json()["balance"] == 50
+
+
+@pytest.mark.asyncio
+async def test_transfer_flow(client: AsyncClient):
+    source_id, source_headers = await _create_account(client)
+    destination_id, destination_headers = await _create_account(client)
+
+    deposit = await client.post(
+        "/ledger/transactions",
+        json={
+            "idempotency_key": str(uuid4()),
+            "amount": 100,
             "type": "DEPOSIT",
-            "account_id": acc_id
-        }
-        
-        # 1. Primeiro Envio (Deve funcionar)
-        resp_1 = await client.post("/ledger/transactions", json=payload)
-        assert resp_1.status_code == 201
-        
-        # 2. Segundo Envio com MESMA chave (Deve ser bloqueado pelo Redis)
-        resp_2 = await client.post("/ledger/transactions", json=payload)
-        assert resp_2.status_code == 409 # Conflict (Erro esperado)
-        assert "duplicada" in resp_2.json()["detail"]
-        
-        # 3. Verifica Saldo (Deve ter entrado apenas 50, não 100)
-        resp_bal = await client.get(f"/ledger/accounts/{acc_id}/balance")
-        assert resp_bal.json()["balance"] == 5000
+            "account_id": source_id,
+        },
+        headers=source_headers,
+    )
+    assert deposit.status_code == 201, deposit.text
+
+    transfer = await client.post(
+        "/ledger/transfers",
+        json={
+            "idempotency_key": str(uuid4()),
+            "amount": 40,
+            "from_account_id": source_id,
+            "to_account_id": destination_id,
+        },
+        headers=source_headers,
+    )
+    assert transfer.status_code == 201, transfer.text
+
+    source_balance = await client.get(
+        f"/ledger/accounts/{source_id}/balance", headers=source_headers
+    )
+    destination_balance = await client.get(
+        f"/ledger/accounts/{destination_id}/balance", headers=destination_headers
+    )
+    assert source_balance.json()["balance"] == 60
+    assert destination_balance.json()["balance"] == 40
+
 
 @pytest.mark.asyncio
-async def test_transfer_flow():
-    """Cria duas contas e transfere dinheiro entre elas"""
-    async with httpx.AsyncClient(base_url=BASE_URL) as client:
-        # Cria Conta A (AGORA COM SENHA)
-        r1 = await client.post("/ledger/accounts", json={"name": "User A", "password": "123"})
-        id_a = r1.json()["id"]
-        
-        # Cria Conta B (AGORA COM SENHA)
-        r2 = await client.post("/ledger/accounts", json={"name": "User B", "password": "123"})
-        id_b = r2.json()["id"]
-        
-        # Deposita 1000 na Conta A
-        await client.post("/ledger/transactions", json={
-            "idempotency_key": get_idem_key(),
-            "amount": 1000,
-            "type": "DEPOSIT",
-            "account_id": id_a
-        })
-        
-        # Transfere 400 de A para B
-        resp_transfer = await client.post("/ledger/transfers", json={
-            "idempotency_key": get_idem_key(),
-            "amount": 400,
-            "from_account_id": id_a,
-            "to_account_id": id_b
-        })
-        assert resp_transfer.status_code == 201
-        
-        # Verifica Saldos Finais
-        bal_a = await client.get(f"/ledger/accounts/{id_a}/balance")
-        assert bal_a.json()["balance"] == 600
-        
-        bal_b = await client.get(f"/ledger/accounts/{id_b}/balance")
-        assert bal_b.json()["balance"] == 400
-
-@pytest.mark.asyncio
-async def test_insufficient_funds():
-    """Tenta sacar mais do que tem"""
-    async with httpx.AsyncClient(base_url=BASE_URL) as client:
-        # Cria conta (AGORA COM SENHA)
-        resp = await client.post("/ledger/accounts", json={"name": "Broke Guy", "password": "123"})
-        acc_id = resp.json()["id"]
-        
-        # Tenta sacar 100 (Saldo é 0)
-        payload = {
-            "idempotency_key": get_idem_key(),
+async def test_insufficient_funds(client: AsyncClient):
+    account_id, headers = await _create_account(client)
+    response = await client.post(
+        "/ledger/transactions",
+        json={
+            "idempotency_key": str(uuid4()),
             "amount": 100,
             "type": "WITHDRAW",
-            "account_id": acc_id
-        }
-        resp_w = await client.post("/ledger/transactions", json=payload)
-        
-        assert resp_w.status_code == 422 # Unprocessable Entity
-        assert "Insufficient funds" in resp_w.json()["detail"]
+            "account_id": account_id,
+        },
+        headers=headers,
+    )
+
+    assert response.status_code == 422
+    assert "Saldo insuficiente" in response.json()["detail"]
